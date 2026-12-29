@@ -217,6 +217,7 @@ test("diffPolicies rejects malformed nested policy fields with context", () => {
     ["missing permissions", { ...valid, tools: { read_file: { allowed: true, risk: "medium", reviewRequired: false } } }, /Old policy tools\.read_file\.permissions must be a JSON object/],
     ["invalid tool risk", { ...valid, tools: { read_file: { ...valid.tools.read_file, risk: "critical" } } }, /Old policy tools\.read_file\.risk must be one of low, medium, high/],
     ["invalid permission reasons", { ...valid, tools: { read_file: { ...valid.tools.read_file, permissions: { ...valid.tools.read_file!.permissions, filesystem: { allowed: true, risk: "medium", reasons: [7] } } } } }, /Old policy tools\.read_file\.permissions\.filesystem\.reasons must be an array of strings/],
+    ["unknown permission category", { ...valid, tools: { read_file: { ...valid.tools.read_file, permissions: { ...valid.tools.read_file!.permissions, telepathy: { allowed: true, risk: "low", reasons: [] } } } } }, /Old policy tools\.read_file\.permissions\.telepathy is not a supported permission category/],
     ["invalid manifest", { ...valid, manifest: { name: 42 } }, /Old policy manifest\.name must be a non-empty string/]
   ];
 

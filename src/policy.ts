@@ -126,6 +126,11 @@ function readPolicy(value: unknown, label: "Old policy" | "New policy"): Permiss
     requireBoolean(tool.reviewRequired, `${toolPath}.reviewRequired`);
 
     const permissions = requireObject(tool.permissions, `${toolPath}.permissions`);
+    for (const category of Object.keys(permissions)) {
+      if (!categories.includes(category as PermissionCategory)) {
+        throw new Error(`${toolPath}.permissions.${category} is not a supported permission category.`);
+      }
+    }
     for (const category of categories) {
       const permissionPath = `${toolPath}.permissions.${category}`;
       const permission = requireObject(permissions[category], permissionPath);
