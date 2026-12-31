@@ -44,10 +44,14 @@ export function generatePolicy(summary: PermissionSummary, generatedAt = new Dat
     const permissions = Object.fromEntries(categories.map((category) => [category, emptyPermission()])) as PolicyTool["permissions"];
 
     for (const finding of tool.findings) {
+      const existing = permissions[finding.category];
+      const risk = existing.risk === "none" || riskRank[finding.risk] > riskRank[existing.risk]
+        ? finding.risk
+        : existing.risk;
       permissions[finding.category] = {
         allowed: true,
-        risk: finding.risk,
-        reasons: finding.reasons
+        risk,
+        reasons: [...new Set([...existing.reasons, ...finding.reasons])]
       };
     }
 

@@ -45,6 +45,41 @@ test("generatePolicy emits deny-by-default tool permissions", async () => {
   assert.equal(policy.tools.read_mentions?.permissions.messaging.risk, "medium");
 });
 
+test("generatePolicy keeps empty policies denied and resolves conflicting findings conservatively", async () => {
+  const summary = inspectManifest(await loadFixture("docs-server.json"));
+  summary.tools = [];
+  const emptyPolicy = generatePolicy(summary, "2026-05-31T00:00:00.000Z");
+  assert.deepEqual(emptyPolicy.tools, {});
+  assert.equal(emptyPolicy.defaultAction, "deny");
+
+  const tool = inspectManifest(await loadFixture("docs-server.json")).tools[0]!;
+  tool.findings = [
+    { category: "filesystem", risk: "high", reasons: ["writes files"], evidence: [] },
+    { category: "filesystem", risk: "low", reasons: ["reads files"], evidence: [] }
+  ];
+  const policy = generatePolicy({
+    manifest: { name: "conflict-fixture" },
+    risk: "high",
+    categories: { filesystem: "high", shell: "none", network: "none", browser: "none", credentials: "none", messaging: "none" },
+    capabilities: [],
+    tools: [tool]
+  }, "2026-05-31T00:00:00.000Z");
+
+  assert.deepEqual(policy.tools[tool.name]?.permissions.filesystem, {
+    allowed: true,
+    risk: "high",
+    reasons: ["writes files", "reads files"]
+  });
+  const reversed = generatePolicy({
+    manifest: { name: "conflict-fixture" },
+    risk: "high",
+    categories: { filesystem: "high", shell: "none", network: "none", browser: "none", credentials: "none", messaging: "none" },
+    capabilities: [],
+    tools: [{ ...tool, findings: [...tool.findings].reverse() }]
+  }, "2026-05-31T00:00:00.000Z");
+  assert.equal(reversed.tools[tool.name]?.permissions.filesystem.risk, "high");
+});
+
 test("VS Code MCP client configuration is explicitly rejected as a manifest", async () => {
   const { raw, sourceName } = await readJsonInput(join("fixtures", "vscode-mcp-config.json"));
   const normalized = normalizeManifest(raw, sourceName);
