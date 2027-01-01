@@ -30,7 +30,8 @@ for (const [name, file, mutate, message] of [
   ["requires ReleaseBox npm publication", "releasebox.config.json", (s) => s.replace('"publishNpm": true', '"publishNpm": false'), /publication must be enabled/],
   ["requires OIDC permission", ".github/workflows/release.yml", (s) => s.replace("id-token: write", "id-token: none"), /must grant id-token: write/],
   ["requires an npm version with trusted publishing", ".github/workflows/release.yml", (s) => s.replace("npm@11.5.1", "npm@10.9.0"), /must install npm 11.5.1/],
-  ["requires publish before GitHub release", ".github/workflows/release.yml", (s) => s.replace(/      - name: Publish package to npm\n        run: npm publish --provenance --access public\n/, "") + "\n      # npm publish --provenance --access public\n", /GitHub release must be created after npm publication/],
+  ["requires publish before GitHub release", ".github/workflows/release.yml", (s) => s.replace(/      - name: Publish package to npm\n        run: npm publish --provenance --access public\n/, "") + "\n      # npm publish --provenance --access public\n", /release workflow must publish publicly/ ],
+  ["does not count a commented publish command", ".github/workflows/release.yml", (s) => s.replace(/      - name: Publish package to npm\n        run: npm publish --provenance --access public\n/, "").replace("      - name: Create GitHub release", "      # npm publish --provenance --access public\n      - name: Create GitHub release"), /release workflow must publish publicly/],
   ["requires the publish command in dry runs", ".github/workflows/release-dry-run.yml", (s) => s.replace("npm publish --dry-run", "npm pack --dry-run"), /must exercise npm publish --dry-run/],
 ]) {
   test(name, async () => {

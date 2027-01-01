@@ -23,9 +23,10 @@ export async function checkReleaseConfig(root = new URL("../", import.meta.url))
   requireCondition(releasebox.release?.publishNpm === true, "ReleaseBox npm publication must be enabled");
   requireCondition(/^\s*id-token:\s*write\s*$/m.test(releaseWorkflow), "release workflow must grant id-token: write");
 
-  const npmInstall = orderedIndex(releaseWorkflow, "npm install --global npm@11.5.1", 0, "release workflow must install npm 11.5.1 for trusted publishing");
-  const publish = orderedIndex(releaseWorkflow, "npm publish --provenance --access public", npmInstall, "release workflow must publish publicly with provenance after installing npm 11.5.1");
-  orderedIndex(releaseWorkflow, "gh release create", publish, "GitHub release must be created after npm publication");
+  const executableReleaseWorkflow = releaseWorkflow.replace(/^[ \t]*#.*$/gm, "");
+  const npmInstall = orderedIndex(executableReleaseWorkflow, "npm install --global npm@11.5.1", 0, "release workflow must install npm 11.5.1 for trusted publishing");
+  const publish = orderedIndex(executableReleaseWorkflow, "npm publish --provenance --access public", npmInstall, "release workflow must publish publicly with provenance after installing npm 11.5.1");
+  orderedIndex(executableReleaseWorkflow, "gh release create", publish, "GitHub release must be created after npm publication");
   requireCondition(dryRunWorkflow.includes("npm run release:config:test"), "release dry run must execute the configuration guard");
   requireCondition(dryRunWorkflow.includes("npm publish --dry-run"), "release dry run must exercise npm publish --dry-run");
 }
